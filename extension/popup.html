@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Ghost</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            width: 430px;
+            min-height: 580px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+            background: linear-gradient(135deg, #0d0d1a 0%, #131326 50%, #0d1020 100%);
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+
+        /* ── Header ─────────────────────────────────────── */
+        .header {
+            padding: 16px 20px 13px;
+            background: rgba(255,255,255,0.03);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left { display: flex; align-items: center; gap: 12px; }
+        .header-icon { font-size: 1.7rem; }
+        .header-title { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.4px; }
+        .header-sub { font-size: 0.72rem; color: #7c8db5; margin-top: 2px; }
+
+        /* ── Tabs ────────────────────────────────────────── */
+        .tabs {
+            display: flex;
+            background: rgba(0,0,0,0.2);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .tab {
+            flex: 1;
+            padding: 11px 6px;
+            text-align: center;
+            font-size: 0.78rem;
+            font-weight: 500;
+            cursor: pointer;
+            color: #7c8db5;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .tab:hover { color: #a78bfa; }
+        .tab.active { color: #a78bfa; border-bottom-color: #a78bfa; }
+
+        /* ── Views ───────────────────────────────────────── */
+        .view { display: none; padding: 18px; }
+        .view.active { display: block; }
+        .view h2 { font-size: 0.98rem; font-weight: 700; margin-bottom: 12px; color: #f1f5f9; }
+
+        /* ── Cards ───────────────────────────────────────── */
+        .card {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.71rem;
+            font-weight: 600;
+            color: #7c8db5;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 6px;
+        }
+
+        input[type="text"], input[type="password"], textarea, select {
+            width: 100%;
+            padding: 9px 11px;
+            background: rgba(0,0,0,0.25);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            color: #e2e8f0;
+            font-family: inherit;
+            font-size: 0.84rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input:focus, textarea:focus, select:focus { border-color: #7c3aed; }
+        input::placeholder, textarea::placeholder { color: #475569; }
+        textarea { resize: vertical; min-height: 82px; }
+        select option { background: #1e1e3a; }
+
+        .hint { font-size: 0.72rem; color: #7c8db5; margin-top: 5px; line-height: 1.4; }
+        .hint code { background: rgba(124,58,237,0.18); padding: 1px 4px; border-radius: 4px; color: #c4b5fd; }
+
+        .row-between {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 0 4px;
+        }
+        .toggle-row label { margin: 0; text-transform: none; font-size: 0.8rem; color: #cbd5e1; letter-spacing: 0; font-weight: 500; }
+
+        /* ── Buttons ─────────────────────────────────────── */
+        .btn-primary {
+            width: 100%;
+            padding: 11px;
+            background: linear-gradient(135deg, #7c3aed, #4f46e5);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            letter-spacing: 0.3px;
+        }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(124,58,237,0.4); }
+        .btn-primary:active { transform: translateY(0); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        .btn-danger {
+            width: 100%;
+            padding: 11px;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-danger:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(239,68,68,0.4); }
+        .btn-danger:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+        .btn-secondary {
+            width: 100%;
+            padding: 10px;
+            background: rgba(124,58,237,0.15);
+            border: 1px solid rgba(124,58,237,0.3);
+            border-radius: 10px;
+            color: #a78bfa;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 8px;
+        }
+        .btn-secondary:hover { background: rgba(124,58,237,0.25); }
+
+        /* ── Terminal Log ────────────────────────────────── */
+        .terminal {
+            background: #0a0a14;
+            border: 1px solid rgba(124,58,237,0.2);
+            border-radius: 10px;
+            padding: 12px;
+            font-family: ui-monospace, 'Cascadia Code', 'JetBrains Mono', Consolas, monospace;
+            font-size: 0.74rem;
+            line-height: 1.65;
+            color: #4ade80;
+            min-height: 220px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .terminal::-webkit-scrollbar { width: 4px; }
+        .terminal::-webkit-scrollbar-thumb { background: #7c3aed; border-radius: 4px; }
+
+        /* ── Status Badge ────────────────────────────────── */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.71rem;
+            font-weight: 600;
+            background: rgba(124,58,237,0.15);
+            color: #a78bfa;
+            border: 1px solid rgba(124,58,237,0.3);
+        }
+        .status-badge.running { color: #4ade80; border-color: rgba(74,222,128,0.35); background: rgba(74,222,128,0.1); }
+        .status-badge.failed { color: #f87171; border-color: rgba(248,113,113,0.35); background: rgba(248,113,113,0.1); }
+        .status-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+        .status-badge.running .status-dot { animation: pulse 1.3s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+        /* ── Token Balance ───────────────────────────────── */
+        #tokenBalance {
+            font-size: 0.8rem;
+            color: #7c8db5;
+            padding: 8px 0 2px;
+            text-align: center;
+        }
+        #tokenBalance span { color: #4ade80; font-weight: 600; }
+
+        /* ── Demo Banner ─────────────────────────────────── */
+        .demo-banner {
+            background: linear-gradient(135deg, rgba(34,197,94,0.12), rgba(124,58,237,0.12));
+            border: 1px solid rgba(34,197,94,0.3);
+            border-radius: 10px;
+            padding: 11px 13px;
+            margin-bottom: 12px;
+            font-size: 0.78rem;
+            line-height: 1.45;
+            color: #94a3b8;
+        }
+        .demo-banner strong { color: #4ade80; }
+        .demo-banner .demo-title {
+            font-size: 0.83rem;
+            font-weight: 700;
+            color: #e2e8f0;
+            margin-bottom: 3px;
+        }
+
+        /* ── Mission Report ──────────────────────────────── */
+        .report-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            background: rgba(124,58,237,0.12);
+            border: 1px solid rgba(124,58,237,0.28);
+            color: #c4b5fd;
+        }
+        .report-banner.done {
+            background: rgba(34,197,94,0.12);
+            border-color: rgba(34,197,94,0.32);
+            color: #4ade80;
+        }
+        .report-banner.failed {
+            background: rgba(239,68,68,0.12);
+            border-color: rgba(239,68,68,0.32);
+            color: #f87171;
+        }
+        .report-body {
+            color: #cbd5e1;
+            font-size: 0.84rem;
+            line-height: 1.58;
+            max-height: 310px;
+            overflow-y: auto;
+            padding-right: 4px;
+            word-break: break-word;
+        }
+        .report-body::-webkit-scrollbar { width: 4px; }
+        .report-body::-webkit-scrollbar-thumb { background: #7c3aed; border-radius: 4px; }
+        .report-body h1, .report-body h2, .report-body h3 {
+            color: #f8fafc;
+            font-weight: 700;
+            margin: 10px 0 5px;
+        }
+        .report-body h1:first-child, .report-body h2:first-child, .report-body h3:first-child { margin-top: 0; }
+        .report-body h1 { font-size: 0.98rem; }
+        .report-body h2 { font-size: 0.9rem; color: #c4b5fd; }
+        .report-body h3 { font-size: 0.84rem; color: #93c5fd; }
+        .report-body p { margin: 5px 0; }
+        .report-body ul, .report-body ol { margin: 5px 0 8px 18px; }
+        .report-body li { margin: 3px 0; }
+        .report-body strong { color: #f8fafc; font-weight: 600; }
+        .report-body em { color: #94a3b8; }
+        .report-body code {
+            background: rgba(124,58,237,0.2);
+            color: #ddd6fe;
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+            font-size: 0.78rem;
+        }
+        .report-body a { color: #60a5fa; text-decoration: underline; }
+        .report-body hr {
+            border: none;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+    <div class="header-left">
+        <div class="header-icon">👻</div>
+        <div>
+            <div class="header-title">Agent Ghost</div>
+            <div class="header-sub">Universal Autonomous Web Agent · v2.2</div>
+        </div>
+    </div>
+    <span class="status-badge" id="statusBadge"><span class="status-dot"></span><span id="statusText">Idle</span></span>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+    <div class="tab active" id="tabMission">Mission</div>
+    <div class="tab" id="tabExecution">Execution</div>
+    <div class="tab" id="tabReport">Report</div>
+    <div class="tab" id="tabSettings">Settings</div>
+</div>
+
+<!-- ── Mission View ─────────────────────────────────────────────── -->
+<div id="viewMission" class="view active">
+    <h2>🎯 Mission Control</h2>
+
+    <div class="demo-banner" id="demoBanner">
+        <div class="demo-title">✅ Ready to use — no setup needed</div>
+        <strong>Demo Mode is active.</strong> Works on your current tab or any URL.
+        Switch to OpenAI, Gemini, Anthropic, OpenRouter, or a local/custom endpoint in Settings for full AI.
+    </div>
+
+    <div class="card">
+        <label>Target URL (Optional)</label>
+        <input type="text" id="targetUrl" placeholder="Leave blank to act on the current tab (or https://...)" style="margin-bottom: 12px;">
+        <label>Mission Goal</label>
+        <textarea id="missionGoal" placeholder="e.g. Find the pricing plans on this page and summarize them"></textarea>
+        <div class="hint">Tip: Leave Target URL empty to run directly on whatever website you have open right now.</div>
+    </div>
+    <button class="btn-primary" id="deployBtn">🚀 Deploy Agent</button>
+    <button class="btn-secondary" id="tryDemoBtn">⚡ Quick Demo — Search AI News</button>
+</div>
+
+<!-- ── Execution View ───────────────────────────────────────────── -->
+<div id="viewExecution" class="view">
+    <div class="row-between">
+        <h2 style="margin-bottom:0;">⚡ Execution Log</h2>
+        <span id="stepCounter" style="font-size:0.75rem;color:#7c8db5;"></span>
+    </div>
+    <div class="card">
+        <div class="terminal" id="executionLog">Waiting for mission deployment...\n</div>
+    </div>
+    <button class="btn-danger" id="cancelBtn" disabled>✖ Cancel Mission</button>
+</div>
+
+<!-- ── Report View ──────────────────────────────────────────────── -->
+<div id="viewReport" class="view">
+    <h2>📋 Mission Report</h2>
+    <div id="reportBanner" class="report-banner" style="display:none;">
+        <span id="reportBannerLabel"></span>
+        <span id="reportBannerMeta" style="font-weight:400;opacity:0.85;"></span>
+    </div>
+    <div class="card">
+        <div id="reportText" class="report-body">No report available yet. Deploy a mission first!</div>
+    </div>
+    <button class="btn-secondary" id="copyReportBtn">📋 Copy Report</button>
+</div>
+
+<!-- ── Settings View ────────────────────────────────────────────── -->
+<div id="viewSettings" class="view">
+    <h2>⚙️ Settings</h2>
+    <div class="card">
+        <label>API Model</label>
+        <select id="apiModel" style="margin-bottom: 12px;">
+            <optgroup label="Built-in Demo (No key needed)">
+                <option value="mock/simulated-agent" selected>✅ Demo Agent (works offline, no key)</option>
+            </optgroup>
+            <optgroup label="OpenAI (needs OpenAI key)">
+                <option value="openai/gpt-4o-mini">OpenAI GPT-4o Mini</option>
+                <option value="openai/gpt-4o">OpenAI GPT-4o</option>
+                <option value="openai/gpt-4.1-mini">OpenAI GPT-4.1 Mini</option>
+            </optgroup>
+            <optgroup label="Google Gemini (needs Gemini key)">
+                <option value="gemini/gemini-2.5-flash">Gemini 2.5 Flash</option>
+                <option value="gemini/gemini-2.5-pro">Gemini 2.5 Pro</option>
+                <option value="gemini/gemini-2.0-flash">Gemini 2.0 Flash</option>
+            </optgroup>
+            <optgroup label="Anthropic (needs Anthropic key)">
+                <option value="anthropic/claude-sonnet-4-20250514">Claude Sonnet 4</option>
+                <option value="anthropic/claude-3-5-haiku-latest">Claude 3.5 Haiku</option>
+            </optgroup>
+            <optgroup label="OpenRouter (needs OpenRouter key)">
+                <option value="openrouter/google/gemini-2.5-flash">OpenRouter · Gemini 2.5 Flash</option>
+                <option value="openrouter/anthropic/claude-3.5-sonnet">OpenRouter · Claude 3.5 Sonnet</option>
+                <option value="openrouter/meta-llama/llama-3.3-70b-instruct">OpenRouter · Llama 3.3 70B</option>
+                <option value="openrouter/meta-llama/llama-3.2-3b-instruct:free">OpenRouter · Llama 3.2 3B (Free)</option>
+            </optgroup>
+            <optgroup label="Advanced / Local / Custom">
+                <option value="__custom__">✏️ Custom model ID (openai, gemini, groq, deepseek, custom…)…</option>
+            </optgroup>
+        </select>
+
+        <div id="customModelWrap" style="display:none; margin-bottom: 12px;">
+            <label>Custom Model ID</label>
+            <input type="text" id="customModel" placeholder="provider/model  e.g. custom/llama3.2 or groq/llama-3.3-70b-versatile">
+            <div class="hint">
+                Providers: <code>openai</code>, <code>gemini</code>, <code>anthropic</code>, <code>openrouter</code>, <code>groq</code>, <code>deepseek</code>, <code>custom</code>.
+            </div>
+        </div>
+
+        <div id="customBaseUrlWrap" style="display:none; margin-bottom: 12px;">
+            <label>Custom Base URL (OpenAI-Compatible)</label>
+            <input type="text" id="customBaseUrl" placeholder="http://localhost:11434/v1">
+            <div class="hint">
+                For Ollama (<code>http://localhost:11434/v1</code>), LM Studio (<code>http://localhost:1234/v1</code>), or any OpenAI-compatible server.
+            </div>
+        </div>
+
+        <label>Your API Key <span style="text-transform:none;font-weight:400;color:#475569;">(not needed for Demo or localhost)</span></label>
+        <input type="password" id="apiKey" placeholder="Paste the key for the provider selected above" style="margin-bottom: 12px;">
+
+        <div class="row-between" style="margin-bottom: 8px;">
+            <div style="flex:1;">
+                <label>Max Steps</label>
+                <select id="maxSteps">
+                    <option value="12">12 steps</option>
+                    <option value="20" selected>20 steps (Recommended)</option>
+                    <option value="30">30 steps</option>
+                    <option value="50">50 steps</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="toggle-row" style="margin-bottom: 12px;">
+            <label for="enableVision">Vision Mode (attach page screenshots)</label>
+            <input type="checkbox" id="enableVision">
+        </div>
+
+        <button class="btn-primary" id="saveKeyBtn">💾 Save Settings</button>
+
+        <div id="tokenBalance" style="margin-top: 8px;">Add your API key to check</div>
+    </div>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>

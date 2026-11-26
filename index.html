@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Agent Ghost — Autonomous AI Web Agent for Your Browser</title>
+<meta name="description" content="Agent Ghost is a privacy-first, zero-backend browser extension that deploys an autonomous AI agent on any website. Bring your own key for OpenAI, Gemini, Anthropic, or OpenRouter." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%91%BB%3C/text%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #0b0710;
+    --bg-soft: #140d1e;
+    --card: #1a1226;
+    --card-border: #2c1f42;
+    --purple: #a855f7;
+    --purple-bright: #c084fc;
+    --purple-deep: #7c3aed;
+    --text: #ece7f5;
+    --text-dim: #a99fc0;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --radius: 16px;
+    --maxw: 1080px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #1e1030 0%, var(--bg) 55%) fixed;
+    color: var(--text);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--purple-bright); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+  code {
+    font-family: "SF Mono", "Cascadia Code", Consolas, monospace;
+    background: #241733;
+    border: 1px solid var(--card-border);
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 0.88em;
+    color: var(--purple-bright);
+  }
+  pre {
+    background: #120b1c;
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-family: "SF Mono", "Cascadia Code", Consolas, monospace;
+    font-size: 0.85rem;
+    line-height: 1.55;
+    color: #d7cbef;
+  }
+  pre code { background: none; border: none; padding: 0; color: inherit; }
+
+  /* ---- Nav ---- */
+  header.nav {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(14px);
+    background: rgba(11, 7, 16, 0.72);
+    border-bottom: 1px solid var(--card-border);
+  }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 62px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+  .brand .g { font-size: 1.5rem; }
+  .nav-links { display: flex; gap: 22px; font-size: 0.92rem; }
+  .nav-links a { color: var(--text-dim); }
+  .nav-links a:hover { color: var(--text); text-decoration: none; }
+  @media (max-width: 720px) { .nav-links { display: none; } }
+
+  /* ---- Hero ---- */
+  .hero { text-align: center; padding: 90px 0 70px; }
+  .hero .ghost { font-size: 74px; filter: drop-shadow(0 8px 30px rgba(168,85,247,.5)); animation: float 4s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+  .hero h1 {
+    font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.1; margin: 18px 0 14px;
+    background: linear-gradient(120deg, #fff 10%, var(--purple-bright) 60%, var(--purple) 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    font-weight: 800; letter-spacing: -0.5px;
+  }
+  .hero p.tag { font-size: clamp(1.05rem, 2.4vw, 1.3rem); color: var(--text-dim); max-width: 680px; margin: 0 auto 12px; }
+  .hero p.sub { color: var(--green); font-weight: 600; font-size: 0.98rem; margin-bottom: 30px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 34px; }
+  .badge {
+    font-size: 0.75rem; font-weight: 700; letter-spacing: .3px;
+    padding: 5px 12px; border-radius: 999px; border: 1px solid var(--card-border);
+    background: var(--card); color: var(--text-dim); text-transform: uppercase;
+  }
+  .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 13px 26px; border-radius: 12px; font-weight: 700; font-size: 0.98rem;
+    border: 1px solid transparent; cursor: pointer;
+  }
+  .btn-primary { background: linear-gradient(120deg, var(--purple-deep), var(--purple)); color: #fff; box-shadow: 0 8px 30px rgba(124,58,237,.4); }
+  .btn-primary:hover { text-decoration: none; transform: translateY(-2px); transition: transform .15s; }
+  .btn-ghost { background: var(--card); border-color: var(--card-border); color: var(--text); }
+  .btn-ghost:hover { text-decoration: none; border-color: var(--purple); }
+
+  /* ---- Sections ---- */
+  section { padding: 56px 0; border-top: 1px solid rgba(44,31,66,.5); }
+  section h2 { font-size: clamp(1.5rem, 3.5vw, 2rem); margin-bottom: 8px; font-weight: 800; letter-spacing: -0.3px; }
+  section .lead { color: var(--text-dim); margin-bottom: 32px; max-width: 720px; }
+  .eyebrow { color: var(--purple-bright); font-weight: 700; font-size: 0.8rem; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; }
+
+  .grid { display: grid; gap: 18px; }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 860px) { .grid-3 { grid-template-columns: 1fr; } .grid-2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius);
+    padding: 22px 22px 20px;
+  }
+  .card .ico { font-size: 1.7rem; margin-bottom: 10px; display: block; }
+  .card h3 { font-size: 1.05rem; margin-bottom: 6px; }
+  .card p { color: var(--text-dim); font-size: 0.93rem; }
+
+  /* ---- Steps ---- */
+  .steps { counter-reset: step; display: grid; gap: 16px; }
+  .step { display: flex; gap: 16px; background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius); padding: 20px 22px; }
+  .step::before {
+    counter-increment: step; content: counter(step);
+    flex: none; width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(120deg, var(--purple-deep), var(--purple));
+    color: #fff; font-weight: 800; display: grid; place-items: center; font-size: 1.05rem;
+  }
+  .step h3 { font-size: 1.02rem; margin-bottom: 3px; }
+  .step p { color: var(--text-dim); font-size: 0.93rem; }
+
+  /* ---- Table ---- */
+  .tablewrap { overflow-x: auto; border: 1px solid var(--card-border); border-radius: var(--radius); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  th, td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--card-border); }
+  th { background: var(--bg-soft); color: var(--purple-bright); font-weight: 700; font-size: 0.82rem; text-transform: uppercase; letter-spacing: .5px; }
+  tr:last-child td { border-bottom: none; }
+  td code { white-space: nowrap; }
+
+  .pill { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+  .pill.green { background: rgba(34,197,94,.15); color: var(--green); border: 1px solid rgba(34,197,94,.35); }
+  .pill.money { background: rgba(245,158,11,.15); color: var(--amber); border: 1px solid rgba(245,158,11,.35); }
+
+  /* callout */
+  .callout { background: rgba(124,58,237,.1); border: 1px solid rgba(124,58,237,.4); border-radius: 12px; padding: 16px 18px; font-size: 0.92rem; color: var(--text-dim); }
+  .callout.warn { background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.4); }
+  .callout strong { color: var(--text); }
+
+  ul.clean { list-style: none; display: grid; gap: 10px; }
+  ul.clean li { position: relative; padding-left: 28px; color: var(--text-dim); }
+  ul.clean li::before { content: "✓"; position: absolute; left: 0; color: var(--green); font-weight: 800; }
+
+  .faq { display: grid; gap: 12px; }
+  details { background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; padding: 4px 18px; }
+  details summary { cursor: pointer; font-weight: 700; padding: 14px 0; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after { content: "+"; color: var(--purple-bright); font-size: 1.3rem; }
+  details[open] summary::after { content: "−"; }
+  details p { color: var(--text-dim); padding: 0 0 16px; font-size: 0.93rem; }
+
+  footer { border-top: 1px solid var(--card-border); padding: 40px 0 60px; text-align: center; color: var(--text-dim); font-size: 0.9rem; }
+  footer .ghost { font-size: 1.6rem; }
+
+  .flow { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 4px; }
+  .flow .node { background: var(--card); border: 1px solid var(--card-border); border-radius: 10px; padding: 10px 16px; font-weight: 700; font-size: 0.9rem; }
+  .flow .arrow { color: var(--purple); font-size: 1.2rem; }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <div class="brand"><span class="g">👻</span> Agent Ghost</div>
+    <nav class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#install">Install</a>
+      <a href="#setup">Setup</a>
+      <a href="#providers">Providers</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#novelty">Novelty</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="wrap">
+  <div class="hero">
+    <div class="ghost">👻</div>
+    <h1>An Autonomous AI Web Agent,<br>Right Inside Your Browser</h1>
+    <p class="tag">Give it a goal in plain English. Agent Ghost reads the page, decides what to click and type, acts, and repeats — until the job is done.</p>
+    <p class="sub">No backend · No shared keys · Nothing leaves your machine except the call to your own AI provider.</p>
+    <div class="badges">
+      <span class="badge">Manifest V3</span>
+      <span class="badge">Edge · Firefox</span>
+      <span class="badge">Zero Backend</span>
+      <span class="badge">Bring Your Own Key</span>
+      <span class="badge">MIT License</span>
+    </div>
+    <div class="cta">
+      <a class="btn btn-primary" href="#install">🚀 Get Started</a>
+      <a class="btn btn-ghost" href="#how">See how it works</a>
+    </div>
+  </div>
+</div>
+
+<!-- WHAT IS IT -->
+<section id="what">
+  <div class="wrap">
+    <div class="eyebrow">What is it</div>
+    <h2>Deploy a ghost. Give it a goal. Watch it work.</h2>
+    <p class="lead">Agent Ghost is a browser extension that places an autonomous AI agent onto any website. You describe an outcome — <em>“Search for the latest AI news and summarize the top result”</em> — and the agent runs a loop of Observe → Think → Act → Report until your goal is complete or it decides it can’t proceed.</p>
+    <div class="grid grid-3">
+      <div class="card">
+        <span class="ico">🔒</span>
+        <h3>100% Client-Side</h3>
+        <p>The entire agent loop lives in the extension. There’s no server to deploy and no proxy in the middle — it talks directly to the AI provider you choose.</p>
+      </div>
+      <div class="card">
+        <span class="ico">🔑</span>
+        <h3>Bring Your Own Key</h3>
+        <p>Four providers in one extension — OpenAI, Gemini, Anthropic, OpenRouter — each called with its native API. Usage is billed to your own account.</p>
+      </div>
+      <div class="card">
+        <span class="ico">🧠</span>
+        <h3>Any Model</h3>
+        <p>Not limited to a hard-coded list. Type any <code>provider/model</code> ID and the agent routes it correctly — new models work the day they launch.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="wrap">
+    <div class="eyebrow">How it works</div>
+    <h2>The Observe → Think → Act loop</h2>
+    <p class="lead">Each turn, the agent reads the live page, asks your chosen model for exactly one next action, performs it, and repeats — up to 12 steps per mission.</p>
+    <div class="flow">
+      <span class="node">👁️ Observe page</span><span class="arrow">→</span>
+      <span class="node">🧠 Think (your LLM)</span><span class="arrow">→</span>
+      <span class="node">🖱️ Act (click / type)</span><span class="arrow">↻</span>
+      <span class="node">📋 Report</span>
+    </div>
+    <p class="lead" style="margin-top:24px">Every turn the model returns exactly one strict JSON action, which the agent validates and self-heals if malformed:</p>
+    <pre><code>{
+  "thought": "The search box is empty; I'll type the query and submit.",
+  "action": "type",
+  "element_id": "ghost_el_4",
+  "text": "latest AI news\n",
+  "report": null
+}</code></pre>
+    <ul class="clean" style="margin-top:20px">
+      <li><code>action</code> is one of <code>click</code>, <code>type</code>, <code>done</code>, or <code>fail</code>.</li>
+      <li>A trailing <code>\n</code> in <code>text</code> submits the field or form.</li>
+      <li>On <code>done</code> / <code>fail</code>, <code>report</code> carries the final answer or the reason it stopped.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="wrap">
+    <div class="eyebrow">Features</div>
+    <h2>Everything it can do</h2>
+    <div class="grid grid-3">
+      <div class="card"><span class="ico">🤖</span><h3>Autonomous missions</h3><p>Up to 12 observe→think→act cycles to complete a multi-step goal.</p></div>
+      <div class="card"><span class="ico">🌐</span><h3>Works on any website</h3><p>Reads buttons, links, inputs, ARIA roles, and contenteditable regions.</p></div>
+      <div class="card"><span class="ico">🔌</span><h3>Four providers</h3><p>OpenAI, Google Gemini, Anthropic, and OpenRouter, out of the box.</p></div>
+      <div class="card"><span class="ico">💰</span><h3>Balance & key check</h3><p>Real dollar balance for OpenRouter, live key-valid check for the rest.</p></div>
+      <div class="card"><span class="ico">📜</span><h3>Live execution log</h3><p>Watch the agent think and act in real time as the mission runs.</p></div>
+      <div class="card"><span class="ico">📋</span><h3>Mission report</h3><p>A clean summary — or a clear failure reason — when it finishes.</p></div>
+      <div class="card"><span class="ico">🔔</span><h3>Desktop notifications</h3><p>Get pinged the moment a mission completes or fails.</p></div>
+      <div class="card"><span class="ico">✖️</span><h3>Real cancel</h3><p>Stops the agent immediately, mid-step — not just a flag.</p></div>
+      <div class="card"><span class="ico">💾</span><h3>Local-only storage</h3><p>Keys and settings live in your browser and never leave it.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- INSTALL -->
+<section id="install">
+  <div class="wrap">
+    <div class="eyebrow">Installation</div>
+    <h2>Get Agent Ghost running</h2>
+    <p class="lead">Install Agent Ghost straight from your browser’s official store — one click, always up to date.</p>
+
+    <h3 style="margin:10px 0 14px; font-size:1.1rem;">Microsoft Edge</h3>
+    <div class="steps">
+      <div class="step"><div><h3>Open the Edge Add-ons page</h3><p>Visit the Agent Ghost listing on the <strong>Microsoft Edge Add-ons</strong> store.</p></div></div>
+      <div class="step"><div><h3>Click “Get”</h3><p>Edge will confirm the permissions, then add the extension.</p></div></div>
+      <div class="step"><div><h3>Pin & open</h3><p>Pin the 👻 icon to your toolbar and click it to open the popup.</p></div></div>
+    </div>
+
+    <h3 style="margin:28px 0 14px; font-size:1.1rem;">Firefox</h3>
+    <div class="steps">
+      <div class="step"><div><h3>Open the Add-ons page</h3><p>Visit the Agent Ghost listing on <strong>Firefox Add-ons (AMO)</strong>.</p></div></div>
+      <div class="step"><div><h3>Click “Add to Firefox”</h3><p>Approve the permissions prompt, and the 👻 icon appears in your toolbar.</p></div></div>
+    </div>
+
+    <div class="callout" style="margin-top:20px">✅ Store installs update automatically — no developer mode or manual reloading required.</div>
+  </div>
+</section>
+
+<!-- SETUP -->
+<section id="setup">
+  <div class="wrap">
+    <div class="eyebrow">Setup</div>
+    <h2>Add your API key</h2>
+    <p class="lead">Open the extension → <strong>⚙️ Settings</strong>. Your key is stored only in your browser and is only ever sent to its matching provider.</p>
+    <div class="steps">
+      <div class="step"><div><h3>Pick a model</h3><p>Choose from the dropdown (grouped by provider), or select <strong>“✏️ Custom model ID…”</strong> to type your own.</p></div></div>
+      <div class="step"><div><h3>Paste the API key</h3><p>Enter the key for that provider into <em>Your API Key</em>.</p></div></div>
+      <div class="step"><div><h3>Save Settings</h3><p>Click <strong>💾 Save Settings</strong>. The status line confirms <code>Balance: $4.98 remaining</code> (OpenRouter) or <code>key valid ✓</code>.</p></div></div>
+    </div>
+
+    <h3 style="margin:28px 0 14px; font-size:1.1rem;">Key formats</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Provider</th><th>Key prefix</th><th>Get a key from</th></tr></thead>
+        <tbody>
+          <tr><td>OpenAI</td><td><code>sk-...</code></td><td>platform.openai.com/api-keys</td></tr>
+          <tr><td>Google Gemini</td><td><code>AIza...</code></td><td>aistudio.google.com/app/apikey</td></tr>
+          <tr><td>Anthropic</td><td><code>sk-ant-...</code></td><td>console.anthropic.com</td></tr>
+          <tr><td>OpenRouter</td><td><code>sk-or-...</code></td><td>openrouter.ai/keys</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin:28px 0 14px; font-size:1.1rem;">Custom model IDs</h3>
+    <p class="lead" style="margin-bottom:16px">Select “✏️ Custom model ID…” and enter <code>provider/model</code>, where provider is one of <code>openai</code>, <code>gemini</code>, <code>anthropic</code>, or <code>openrouter</code>. The format is validated on save, routed automatically, and remembered next time.</p>
+    <pre><code>openai/gpt-4-turbo
+gemini/gemini-2.0-flash-exp
+anthropic/claude-3-5-haiku-latest
+openrouter/qwen/qwen-2.5-72b-instruct</code></pre>
+  </div>
+</section>
+
+<!-- RUN A MISSION -->
+<section id="run">
+  <div class="wrap">
+    <div class="eyebrow">Usage</div>
+    <h2>Running a mission</h2>
+    <div class="steps">
+      <div class="step"><div><h3>Open the Mission tab</h3><p>Go to the <strong>🎯 Mission</strong> tab in the popup.</p></div></div>
+      <div class="step"><div><h3>Set a target URL <span style="color:var(--text-dim);font-weight:400">(optional)</span></h3><p>Where to start — must begin with <code>http://</code> or <code>https://</code>. Leave blank to use the current tab.</p></div></div>
+      <div class="step"><div><h3>Describe your goal</h3><p>e.g. <em>“Go to Wikipedia, search for the Eiffel Tower, and tell me its height.”</em></p></div></div>
+      <div class="step"><div><h3>Deploy</h3><p>Click <strong>🚀 Deploy Agent</strong>. Watch <strong>⚡ Execution</strong> for live progress and <strong>📋 Report</strong> for the outcome. Press <strong>✖ Cancel Mission</strong> to stop instantly.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- PROVIDERS -->
+<section id="providers">
+  <div class="wrap">
+    <div class="eyebrow">Providers & models</div>
+    <h2>Supported providers</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Provider</th><th>Example presets</th><th>Balance shown?</th></tr></thead>
+        <tbody>
+          <tr><td><strong>OpenAI</strong></td><td><code>gpt-4o-mini</code>, <code>gpt-4o</code></td><td><span class="pill green">Key valid ✓</span></td></tr>
+          <tr><td><strong>Google Gemini</strong></td><td><code>gemini-1.5-flash-latest</code>, <code>gemini-1.5-pro-latest</code></td><td><span class="pill green">Key valid ✓</span></td></tr>
+          <tr><td><strong>Anthropic</strong></td><td><code>claude-3-5-sonnet-latest</code>, <code>claude-3-haiku</code></td><td><span class="pill green">Key valid ✓</span></td></tr>
+          <tr><td><strong>OpenRouter</strong></td><td><code>google/gemini-2.0-flash-001</code>, <code>meta-llama/llama-3.3-70b-instruct</code></td><td><span class="pill money">💵 Real $ balance</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="lead" style="margin-top:16px">Plus <strong>any</strong> model via a custom <code>provider/model</code> ID.</p>
+  </div>
+</section>
+
+<!-- RELIABILITY -->
+<section id="reliability">
+  <div class="wrap">
+    <div class="eyebrow">Under the hood</div>
+    <h2>Reliability engineering</h2>
+    <p class="lead">Production-grade robustness usually missing from hobby extensions.</p>
+    <div class="grid grid-2">
+      <div class="card"><h3>⏱️ Request timeouts</h3><p>Every provider call aborts after 60s so a hung API can’t freeze a mission.</p></div>
+      <div class="card"><h3>🔁 Auto-retry</h3><p>Automatic retry with backoff on HTTP 429 (rate-limit) and 5xx errors.</p></div>
+      <div class="card"><h3>✖️ True cancel</h3><p>The loop checks a mission token every step and halts immediately.</p></div>
+      <div class="card"><h3>🌐 Page-load sync</h3><p>Waits for tabs to reach <code>complete</code> instead of blind fixed delays.</p></div>
+      <div class="card"><h3>🧹 Self-healing JSON</h3><p>Extracts the JSON object from model output and repairs trailing commas.</p></div>
+      <div class="card"><h3>⚛️ Framework-safe typing</h3><p>Native value setter + input/change events so React/Vue fields register text.</p></div>
+      <div class="card"><h3>💾 Crash-resilient state</h3><p>Log & report persist, surviving MV3 service-worker suspension.</p></div>
+      <div class="card"><h3>🚫 Restricted-page handling</h3><p>Detects pages that can’t be scripted and fails gracefully with a clear message.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- PRIVACY -->
+<section id="privacy">
+  <div class="wrap">
+    <div class="eyebrow">Privacy & security</div>
+    <h2>Your data stays yours</h2>
+    <ul class="clean" style="margin-bottom:22px">
+      <li><strong>No backend, no telemetry.</strong> Keys and settings live in <code>chrome.storage.local</code>, on your device only.</li>
+      <li><strong>Direct calls only.</strong> Page content (text + element labels) is sent solely to the AI provider you select, only to decide the next action.</li>
+      <li><strong>No data collection.</strong> Agent Ghost has no analytics, no tracking, and no servers of its own. Nothing is transmitted to the developer.</li>
+      <li><strong>You control cost.</strong> All usage is billed to your own provider account.</li>
+    </ul>
+    <div class="callout warn">⚠️ <strong>Anthropic from the browser</strong> uses the <code>anthropic-dangerous-direct-browser-access</code> header. It works for personal use but exposes the key to page context and isn’t Anthropic’s recommended production pattern. OpenAI, Gemini, and OpenRouter are fine directly.</div>
+  </div>
+</section>
+
+<!-- LIMITATIONS -->
+<section id="limitations">
+  <div class="wrap">
+    <div class="eyebrow">Good to know</div>
+    <h2>Limitations</h2>
+    <ul class="clean">
+      <li><strong>Restricted pages</strong> (<code>edge://</code>, <code>chrome://</code>, web stores, <code>about:</code>) can’t be scripted by any extension — run missions on normal websites.</li>
+      <li><strong>Dollar balance</strong> is only available for OpenRouter; other providers show key validity only.</li>
+      <li>The agent acts on the <strong>currently active tab</strong> — don’t switch tabs mid-mission.</li>
+      <li>Some sites (heavy shadow DOM, cross-origin iframes, bot protection) may resist synthetic clicks/typing.</li>
+      <li>Missions are capped at <strong>12 steps</strong> to bound cost and runaway loops.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="wrap">
+    <div class="eyebrow">FAQ</div>
+    <h2>Frequently asked questions</h2>
+    <div class="faq">
+      <details><summary>Do I need to host anything?</summary><p>No. There’s no server. The extension calls your AI provider directly from your browser.</p></details>
+      <details><summary>Whose key and credits does it use?</summary><p>Yours. You paste your own API key, and all usage is billed to your provider account.</p></details>
+      <details><summary>Can I use a model that isn’t in the list?</summary><p>Yes — pick “Custom model ID…” in Settings and enter <code>provider/model</code>.</p></details>
+      <details><summary>Is my browsing data sent anywhere else?</summary><p>No. Only the current page’s text and elements go to the provider you chose, and only to decide the next action.</p></details>
+      <details><summary>Which model should I use?</summary><p>Fast, cheap models (Gemini Flash, GPT-4o-mini, OpenRouter free tiers) are great for simple tasks. Stronger models (GPT-4o, Claude 3.5 Sonnet) handle complex, multi-step pages better.</p></details>
+      <details><summary>Which browsers are supported?</summary><p>A single Manifest V3 codebase supports Microsoft Edge, Chrome, Brave, and Firefox.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- NOVELTY -->
+<section id="novelty">
+  <div class="wrap">
+    <div class="eyebrow">For reference</div>
+    <h2>What makes Agent Ghost novel</h2>
+    <p class="lead">Most “AI browser agent” tools either route everything through a vendor’s cloud backend, or lock you into a single model provider. Agent Ghost does neither — here’s what sets it apart.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>#</th><th>Novelty</th><th>Why it matters</th></tr></thead>
+        <tbody>
+          <tr><td>🧩 1</td><td><strong>Zero-backend, fully client-side agent loop</strong></td><td>The entire observe→think→act loop lives in the extension’s service worker. Nothing to host, no server that can see your data. An earlier FastAPI proxy was removed so the agent is now self-contained.</td></tr>
+          <tr><td>🔑 2</td><td><strong>True multi-provider, bring-your-own-key</strong></td><td>One extension, four providers — OpenAI, Gemini, Anthropic, OpenRouter — each called with its native API directly from the browser. Switch from a dropdown; routing adapts automatically.</td></tr>
+          <tr><td>✏️ 3</td><td><strong>Custom model IDs</strong></td><td>Not limited to a hard-coded list. Type any <code>provider/model</code> and the agent routes it correctly — so new models work the day they launch.</td></tr>
+          <tr><td>💰 4</td><td><strong>Provider-aware key & balance check</strong></td><td>Shows a real dollar balance for OpenRouter and a live key-valid check for OpenAI / Gemini / Anthropic — honest about what each provider actually exposes.</td></tr>
+          <tr><td>🧠 5</td><td><strong>Model-agnostic structured protocol</strong></td><td>Forces every model into the same strict JSON action schema and self-heals malformed output, so weaker/cheaper models still drive the loop reliably.</td></tr>
+          <tr><td>🛡️ 6</td><td><strong>Production-grade resilience in an extension</strong></td><td>Request timeouts, retry on rate-limits, a genuinely interruptible loop, real page-load sync, and state that survives MV3 service-worker suspension.</td></tr>
+          <tr><td>⚛️ 7</td><td><strong>Framework-proof DOM interaction</strong></td><td>Typing uses the native value setter so React/Vue controlled inputs actually register input — a common failure point for naive automation.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout" style="margin-top:20px"><strong>In one line:</strong> a privacy-first, provider-agnostic, self-contained web agent that runs entirely in your browser and works with any model you can supply a key for.</div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="ghost">👻</div>
+    <p style="margin:8px 0 4px;"><strong>Agent Ghost</strong> — built for autonomous, private, provider-agnostic web automation.</p>
+    <p>Deploy a ghost. Give it a goal. Watch it work. · MIT License</p>
+  </div>
+</footer>
+
+</body>
+</html>
